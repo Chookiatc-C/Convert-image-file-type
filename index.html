@@ -285,6 +285,7 @@
 
     .icon-btn:hover:not(:disabled) { background: var(--surface2); color: var(--text); border-color: var(--border2); }
     .dl-btn:hover:not(:disabled) { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+    .del-btn:hover:not(:disabled) { background: #2a1010; color: var(--danger); border-color: #5c2020; }
     .icon-btn:disabled, .dl-btn:disabled { opacity: .3; cursor: default; }
 
     /* Action buttons */
@@ -454,6 +455,9 @@
         <button class="icon-btn" id="conv-${i}" onclick="convertOne(${i})" title="แปลง" aria-label="แปลง">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
+        <button class="icon-btn del-btn" onclick="removeFile(${i})" title="ลบ" aria-label="ลบ">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
         <button class="icon-btn dl-btn" id="dl-${i}" disabled onclick="dlOne(${i})" title="ดาวน์โหลด" aria-label="ดาวน์โหลด">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>`;
@@ -524,6 +528,33 @@
 
   function downloadAll() {
     Object.keys(blobs).forEach(i => dlOne(Number(i)));
+  }
+
+  function removeFile(i) {
+    files.splice(i, 1);
+    // Re-index blobs after removal
+    const newBlobs = {};
+    Object.keys(blobs).forEach(k => {
+      const ki = Number(k);
+      if (ki < i) newBlobs[ki] = blobs[ki];
+      else if (ki > i) newBlobs[ki - 1] = blobs[ki];
+    });
+    blobs = newBlobs;
+    if (!files.length) { resetAll(); return; }
+    render();
+    // Restore done states after re-render
+    Object.keys(blobs).forEach(k => {
+      const ki = Number(k);
+      const st = document.getElementById('st-' + ki);
+      if (st) { st.textContent = 'เสร็จ'; st.className = 'status done'; }
+      const dl = document.getElementById('dl-' + ki);
+      if (dl) dl.disabled = false;
+      const conv = document.getElementById('conv-' + ki);
+      if (conv) conv.disabled = true;
+      const sz = document.getElementById('sz-' + ki);
+      if (sz) sz.innerHTML = fmt(files[ki].size) + ' <span class="arrow">→</span> ' + fmt(blobs[ki].size);
+    });
+    checkAllDone();
   }
 
   function resetAll() {
